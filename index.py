@@ -606,6 +606,7 @@ def getBunkables(roll_no:str, pwd:str):
     todaytt = None
     total_hrs={}
     total_present={}
+    total_med = {}
     day = datetime.datetime.now().strftime('%A').upper()[:3]
     for i in jsonTT.get("courses"):
         if i[0] == day:
@@ -616,6 +617,7 @@ def getBunkables(roll_no:str, pwd:str):
         if "TWM" not in i:
             total_hrs.update({i[0]:0})
             total_present.update({i[0]:0})
+            total_med.update({i[0]:0})
         courseMap.update({i[0]:i[1]})
     if todaytt != None:
         for i in todaytt:
@@ -635,12 +637,14 @@ def getBunkables(roll_no:str, pwd:str):
         if i[0] in list(total_present.keys()):
             total_hrs.update({i[0]:i[1]})
             total_present.update({i[0]:i[4]})
+            total_med.update({i[0]:i[7]})
 
 
     input_json = {
                     "class_code": list(total_hrs.keys()),
                     "total_hours": list(total_hrs.values()),
                     "total_present": list(total_present.values()),
+                    "total_med": list(total_med.values()),
                     "threshold": 75
                  }
 
@@ -656,6 +660,7 @@ def getBunkables(roll_no:str, pwd:str):
     courses = input_json['class_code']
     total_class = input_json['total_hours']
     total_present = input_json['total_present']
+    total_med = input_json['total_med']
     threshold = int(input_json['threshold'])
     threshold = (threshold/100)
 
@@ -668,16 +673,19 @@ def getBunkables(roll_no:str, pwd:str):
         if temp['total_hours']==0:
             temp['total_hours']=1
 
-        temp['total_present'] = int(total_present[item])
-        percentage_of_attendance = temp['total_present']/temp['total_hours']
+        temp['total_med'] = int(total_med[item])
+        percentage_of_attendance = temp['total_med']
         percentage_of_attendance = round(percentage_of_attendance,2)
+        
+        
 
         temp['percentage_of_attendance'] = percentage_of_attendance
         if (percentage_of_attendance) <= (threshold):
             temp['class_to_attend'] = math.ceil(((threshold*temp['total_hours']) - temp['total_present'])/(1-threshold))
         
         else:
-            temp['class_to_bunk'] = math.floor((temp['total_present']-(threshold*temp['total_hours']))/(threshold))
+            med = percentage_of_attendance * temp['total_hours']
+            temp['class_to_bunk'] = math.floor((med-(threshold*temp['total_hours']))/(threshold))
         
         try:
             course = " ".join([j.capitalize() for j in courseMap.get(courses[item]).split(" ")])
@@ -855,6 +863,7 @@ def profile():
     todaytt = None
     total_hrs={}
     total_present={}
+    total_med = {}
     # Get the current time
     now = datetime.datetime.now()
 
@@ -874,6 +883,7 @@ def profile():
         if "TWM" not in i:
             total_hrs.update({i[0]:0})
             total_present.update({i[0]:0})
+            total_med.update({i[0]:0})
         courseMap.update({i[0]:i[1]})
     if todaytt != None:
         for i in todaytt:
@@ -895,18 +905,21 @@ def profile():
         if i[0] in list(total_present.keys()):
             total_hrs.update({i[0]:i[1]})
             total_present.update({i[0]:i[4]})
+            total_med.update({i[0]:i[7]})
 
 
     input_json = {
                     "class_code": list(total_hrs.keys()),
                     "total_hours": list(total_hrs.values()),
                     "total_present": list(total_present.values()),
+                    "total_med": list(total_med.values()),
                     "threshold": 75
                  }
 
     courses = input_json['class_code']
     total_class = input_json['total_hours']
     total_present = input_json['total_present']
+    total_med = input_json['total_med']
     threshold = int(input_json['threshold'])
     threshold = (threshold/100)
 
@@ -919,7 +932,8 @@ def profile():
             temp['total_hours']=1
 
         temp['total_present'] = int(total_present[item])
-        percentage_of_attendance = temp['total_present']/temp['total_hours']
+        temp['total_med'] = int(total_med[item])
+        percentage_of_attendance = temp['total_med'] / 100
         percentage_of_attendance = round(percentage_of_attendance,2)
 
         temp['percentage_of_attendance'] = percentage_of_attendance
@@ -927,7 +941,8 @@ def profile():
             temp['class_to_attend'] = math.ceil(((threshold*temp['total_hours']) - temp['total_present'])/(1-threshold))
         
         else:
-            temp['class_to_bunk'] = math.floor((temp['total_present']-(threshold*temp['total_hours']))/(threshold))
+            med = percentage_of_attendance * temp['total_hours']
+            temp['class_to_bunk'] = math.floor((med-(threshold*temp['total_hours']))/(threshold))
         
         try:
             course = " ".join([j.capitalize() for j in courseMap.get(courses[item]).split(" ")])
